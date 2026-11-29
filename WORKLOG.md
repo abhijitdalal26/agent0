@@ -107,3 +107,29 @@ Windows mojibake in the task prompt.
   unknown prefer → ValueError (model sees "error: unknown preference…"),
   KeyError added to `_tool_errors_to_text`.
 - Both demo tasks retried after the fixes; runs in flight.
+
+## Session 3 (cont.) — BOTH flagship demos green
+
+- **Analytics demo SUCCEEDED** (`db7c1e53`, $0.0101): structure,
+  citations, facts-grounded, quality judge and human signoff all pass;
+  `/verify` → ok, 26 chained events. The earlier `facts` fail was the
+  check_numbers false-positive fixed in `56424b6`.
+- Northwind attempt died on `SkillError: unknown skill 'northwind'` —
+  model conflated a knowledge source with a skill name, and skill tools
+  didn't convert errors to text. Fixed in `0d1963d` (+ KeyError added to
+  builtin tool errors).
+- Next northwind attempt died on `UnexpectedModelBehavior` — the model
+  called hallucinated tool `repo_browser.exec` 3x and pydantic-ai killed
+  the run with 4 attempts left. `AttemptResult.status="retry"` +
+  drive() retry-with-feedback in `bf25e9d`.
+- **Northwind SUCCEEDED** (`1ce8a2e5`, $0.052, 2 attempts): ads.md 3
+  variants + real hero.png, all artifact/grounded/judge checks pass,
+  voice 5/5 on retry, signoff approved. `/verify` → ok, 90 events.
+- Found + fixed verdict-storage bug (`2d6da5f`): verdict ids are random
+  uuids so "latest per check" dedupe could resurface a failed earlier
+  attempt — the succeeded run displayed attempt-1's voice fail. Now
+  `verdicts.replace()` stores only the latest report atomically; repaired
+  the demo run's rows manually (dev DB).
+- Cloud compose file validates (`docker compose config` OK); real deploy
+  still needs a VM.
+- Dashboard `.env.local` repointed :8100 → :8000; dev server on :3100.

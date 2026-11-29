@@ -32,6 +32,7 @@ short summary and no tool calls."""
 # --- tools: the only things the model can do to the world -------------------
 # Each returns a string. The model sees that string as the tool result.
 
+
 def safe(path: str) -> Path:
     p = (WORKSPACE / path).resolve()
     if not p.is_relative_to(WORKSPACE):
@@ -40,8 +41,7 @@ def safe(path: str) -> Path:
 
 
 def tool_shell(command: str) -> str:
-    r = subprocess.run(command, shell=True, cwd=WORKSPACE, capture_output=True,
-                       text=True, timeout=60)
+    r = subprocess.run(command, shell=True, cwd=WORKSPACE, capture_output=True, text=True, timeout=60)
     return f"exit {r.returncode}\n{(r.stdout + r.stderr)[-4000:]}"
 
 
@@ -67,10 +67,16 @@ TOOLS = {
     "list_files": tool_list_files,
 }
 
+
 def schema(name: str, description: str, props: dict, required: list[str]) -> dict:
-    return {"type": "function", "function": {
-        "name": name, "description": description,
-        "parameters": {"type": "object", "properties": props, "required": required}}}
+    return {
+        "type": "function",
+        "function": {
+            "name": name,
+            "description": description,
+            "parameters": {"type": "object", "properties": props, "required": required},
+        },
+    }
 
 
 STR = {"type": "string"}
@@ -85,12 +91,16 @@ TOOL_SCHEMAS = [
 def chat(messages: list[dict]) -> dict:
     """One call to the model. This is the ONLY place we talk to the API."""
     body = json.dumps({"model": MODEL, "messages": messages, "tools": TOOL_SCHEMAS}).encode()
-    req = urllib.request.Request(API, data=body, headers={
-        "Authorization": f"Bearer {os.environ['GROQ_API_KEY']}",
-        "Content-Type": "application/json",
-        # Cloudflare in front of Groq 403s the default Python-urllib user agent.
-        "User-Agent": "simple-harness/1.0",
-    })
+    req = urllib.request.Request(
+        API,
+        data=body,
+        headers={
+            "Authorization": f"Bearer {os.environ['GROQ_API_KEY']}",
+            "Content-Type": "application/json",
+            # Cloudflare in front of Groq 403s the default Python-urllib user agent.
+            "User-Agent": "simple-harness/1.0",
+        },
+    )
     with urllib.request.urlopen(req, timeout=120) as r:
         return json.load(r)["choices"][0]["message"]
 
@@ -123,8 +133,7 @@ def main() -> None:
             args = json.loads(fn.get("arguments") or "{}")
             print(f"  step {step}: {fn['name']}({json.dumps(args)[:100]})")
             result = run_tool(fn["name"], args)
-            messages.append({"role": "tool", "tool_call_id": call["id"],
-                             "content": result})
+            messages.append({"role": "tool", "tool_call_id": call["id"], "content": result})
     print("\n[max steps reached — harness stopped the loop]")
 
 

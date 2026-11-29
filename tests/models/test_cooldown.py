@@ -19,8 +19,13 @@ def keys(monkeypatch):
 
 def prof(name, provider="groq", tags=()):
     return ModelProfile(
-        name=name, provider=provider, model=name, capability=Capability.CHAT,
-        tags=list(tags), cost=Cost(), key_env="K_X",
+        name=name,
+        provider=provider,
+        model=name,
+        capability=Capability.CHAT,
+        tags=list(tags),
+        cost=Cost(),
+        key_env="K_X",
     )
 
 

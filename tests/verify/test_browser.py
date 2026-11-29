@@ -94,9 +94,7 @@ async def test_workspace_path_becomes_file_uri(ctx_factory, tmp_path):
     sb = FakeSandbox()
     sb.files = SimpleNamespace(root=tmp_path)
     page = FakePage()
-    v = await check_with(page).run(
-        crit(path="report.html", expect_text="Welcome"), ctx_factory(sandbox=sb)
-    )
+    v = await check_with(page).run(crit(path="report.html", expect_text="Welcome"), ctx_factory(sandbox=sb))
     assert v.status == VerdictStatus.PASS
     assert page.got == (tmp_path / "report.html").resolve().as_uri()
 
@@ -104,7 +102,5 @@ async def test_workspace_path_becomes_file_uri(ctx_factory, tmp_path):
 async def test_path_without_workspace_is_error(ctx_factory):
     from tests.verify.conftest import FakeSandbox
 
-    v = await check_with(FakePage()).run(
-        crit(path="report.html"), ctx_factory(sandbox=FakeSandbox())
-    )
+    v = await check_with(FakePage()).run(crit(path="report.html"), ctx_factory(sandbox=FakeSandbox()))
     assert v.status == VerdictStatus.ERROR

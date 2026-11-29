@@ -23,16 +23,13 @@ async def backfill_event_hashes(pool: PgPool) -> dict[str, int]:
         async with pool.connection() as conn, conn.transaction():
             await conn.execute("SELECT pg_advisory_xact_lock(hashtext(%s))", (run_id,))
             cur = await conn.execute(
-                "SELECT id, seq, type, payload, created_at FROM events"
-                " WHERE run_id = %s ORDER BY seq",
+                "SELECT id, seq, type, payload, created_at FROM events WHERE run_id = %s ORDER BY seq",
                 (run_id,),
             )
             rows = await cur.fetchall()
             prev: str | None = None
             for r in rows:
-                digest = event_hash(
-                    run_id, r["seq"], r["type"], r["payload"], r["created_at"], prev
-                )
+                digest = event_hash(run_id, r["seq"], r["type"], r["payload"], r["created_at"], prev)
                 await conn.execute(
                     "UPDATE events SET hash = %s, prev_hash = %s WHERE id = %s",
                     (digest, prev, r["id"]),
