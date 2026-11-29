@@ -80,3 +80,30 @@ Windows mojibake in the task prompt.
 - API restarted twice to load cooldown + sales source; zombie Temporal test
   run stopped.
 - Retry loops running: `/tmp/northwind-retry.log`, `/tmp/analytics-retry.log`.
+
+## Session 3 — quota reset, two more live-found bugs fixed
+
+- Pushed all 47 commits to origin/main.
+- Killed a stale duplicate `agent0 serve --port 8100` (leftover from session
+  2) — it was fighting my :8000 instance for Telegram `getUpdates`
+  (TelegramConflictError spam). Also killed the two bash retry loops that
+  targeted the dead :8100.
+- Telegram verified as far as possible without a phone: token resolves from
+  the secret store, `getMe` → @north_agent0_bot, no webhook, pending
+  updates 0. Real `/task` smoke still needs the user to message the bot.
+- Quota had reset: analytics retry ran live, reached verify, and exposed a
+  real false-positive — `facts` (grounded) failed "The total revenue for
+  Q3 2025 was 52101.75" because check_numbers counted `Q3`, `2025` and
+  list ordinals as data claims. Fixed in `56424b6`:
+  - `_NUMBER` no longer matches digits glued to letters/underscore
+    (Q3, gpt-oss-20b, H2).
+  - leading `1.`/`2.` list markers stripped before number extraction.
+  - new `ignored_number_patterns` config, default ignores 19xx/20xx
+    years; `[]` restores strict checking.
+- Northwind retry died on `KeyError: 'quality'` — the model passed
+  `prefer="quality"` (a criterion id) to `generate_image`; `Router.rank`
+  did `_WEIGHTS[prefer]` → bare KeyError, and KeyError wasn't in the
+  tool-error-to-text set, so it killed the attempt. Fixed in `56424b6`:
+  unknown prefer → ValueError (model sees "error: unknown preference…"),
+  KeyError added to `_tool_errors_to_text`.
+- Both demo tasks retried after the fixes; runs in flight.

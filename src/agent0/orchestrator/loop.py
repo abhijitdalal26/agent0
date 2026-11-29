@@ -88,7 +88,14 @@ async def drive(task: Task, steps: Steps) -> Outcome:
             outcome = Outcome(status=RunStatus.STOPPED, attempts=attempt, cost_usd=total_cost)
             await steps.finish(outcome, result)
             return outcome
-        if result.status == "error":
+        if result.status == "retry" and attempt < max_attempts:
+            feedback = (
+                f"The previous attempt crashed: {result.error or 'unknown error'}. "
+                "Do not repeat the failing call; work around it or explain the blocker."
+            )
+            await steps.milestone(f"Attempt {attempt} crashed; retrying")
+            continue
+        if result.status in ("error", "retry"):
             outcome = Outcome(status=RunStatus.FAILED, attempts=attempt, cost_usd=total_cost)
             await steps.finish(outcome, result)
             return outcome

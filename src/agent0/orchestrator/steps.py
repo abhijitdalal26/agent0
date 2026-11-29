@@ -5,7 +5,7 @@ from typing import Any, Literal
 
 from pydantic import BaseModel, Field
 from pydantic_ai import Agent
-from pydantic_ai.exceptions import ModelRetry, UsageLimitExceeded
+from pydantic_ai.exceptions import ModelRetry, UnexpectedModelBehavior, UsageLimitExceeded
 from pydantic_ai.usage import UsageLimits
 
 from agent0.agents.definitions import AgentDef
@@ -43,7 +43,7 @@ class PendingApproval(BaseModel):
 
 
 class AttemptResult(BaseModel):
-    status: Literal["done", "needs_approval", "budget", "error"]
+    status: Literal["done", "needs_approval", "budget", "error", "retry"]
     output: str = ""
     provider: str | None = None
     profile: str | None = None
@@ -331,6 +331,12 @@ class Engine:
         except (BudgetExceeded, UsageLimitExceeded) as exc:
             await self.rt.events.emit(run_id, EventType.BUDGET_EXCEEDED, {"reason": str(exc)})
             result = AttemptResult(status="budget", error=str(exc))
+        except UnexpectedModelBehavior as exc:
+            # Model-side flakiness (e.g. a hallucinated tool name exhausting tool retries)
+            # is worth another attempt; infra errors below stay fatal.
+            message = describe_error(exc)
+            await self.rt.events.emit(run_id, EventType.ERROR, {"message": message})
+            result = AttemptResult(status="retry", error=message)
         except Exception as exc:
             message = describe_error(exc)
             await self.rt.events.emit(run_id, EventType.ERROR, {"message": message})

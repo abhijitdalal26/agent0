@@ -93,6 +93,22 @@ async def test_human_check_rejection_retries():
     assert "too salesy" in steps.feedbacks[1][0]
 
 
+async def test_crashed_attempt_retries_with_feedback():
+    crash = AttemptResult(status="retry", error="UnexpectedModelBehavior: tool retries exceeded")
+    ok = Report(passed=True, verdicts=[verdict(VerdictStatus.PASS)])
+    steps = FakeSteps([crash, done()], [ok])
+    out = await drive(task(), steps)
+    assert out.status == RunStatus.SUCCEEDED and out.attempts == 2
+    assert "crashed" in steps.feedbacks[1][0]
+
+
+async def test_crash_on_last_attempt_fails():
+    crash = AttemptResult(status="retry", error="boom")
+    steps = FakeSteps([crash], [])
+    out = await drive(task(retries=0), steps)
+    assert out.status == RunStatus.FAILED and out.attempts == 1
+
+
 async def test_budget_stops_run():
     steps = FakeSteps([AttemptResult(status="budget", error="usd")], [])
     out = await drive(task(), steps)

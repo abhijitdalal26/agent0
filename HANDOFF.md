@@ -17,7 +17,7 @@ A general multi-model agent harness: plan → execute → verify → retry, Post
   - **Tamper-evident audit trail**: every event is hash-chained (`prev_hash`/`hash`); `GET /runs/{id}/verify` recomputes it; `GET /runs/{id}/receipt` returns an HMAC-signed audit bundle; dashboard run page has "Verify trail" + "Receipt" buttons. `agent0 db-backfill-hashes` chained pre-existing rows — all dev runs verify `ok`.
   - **Browser check** (`type: "browser"`): real headless Chromium via Playwright (optional extra `uv sync --extra browser` + `playwright install chromium`). On Windows it runs on a dedicated thread because the server's SelectorEventLoop can't host Playwright's pipe transport.
   - Dashboard redesign: sidebar `AppShell`, unified `PageHeader`, de-slopped modals.
-- Still unverified: Telegram, Temporal worker path, cloud compose, `docker build` of the image.
+- Still unverified: a real Telegram `/task` round-trip (bot @north_agent0_bot polls cleanly; needs a phone to smoke), cloud deploy itself (compose file validates; no VM yet). Temporal worker path and `docker build` ARE verified (see WORKLOG session 2/3).
 
 ## Environment facts (Windows)
 
@@ -31,7 +31,8 @@ A general multi-model agent harness: plan → execute → verify → retry, Post
 - `.env` (git-ignored) holds:
   - `GROQ_API_KEY` and `GEMINI_API_KEY`, which are **empty in `.env` — the working keys live in the Postgres secret store** (dashboard → Settings → Keys). `resolve_secret` falls through env → secret store.
   - `AGENT0_API_KEY`, `AGENT0_SECRET_KEY` and `AGENT0_DATABASE_URL`
-  - Telegram token and allowed users, not set yet
+  - Telegram token and allowed users live in the Postgres secret store
+    (bot @north_agent0_bot); `.env` copies are empty on purpose
 - `dashboard/.env.local` (git-ignored) holds `AGENT0_API_URL=http://127.0.0.1:8000`, `AGENT0_API_KEY`, `DASHBOARD_PASSWORD` (the login) and `DASHBOARD_SESSION_SECRET`. The old file is `.env.local.bak`.
 - Provider keys can also be added through Dashboard → Settings → Keys, which stores them Fernet-encrypted in Postgres.
 
