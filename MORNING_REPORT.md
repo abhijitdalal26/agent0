@@ -1,5 +1,10 @@
 # Morning report — overnight session 2026-11-26 → 27
 
+> **Update (session 3, 2026-11-29): all three demos are green.** Northwind
+> ads succeeded (`1ce8a2e5`, 7/7 checks, $0.05) and the SQL analytics demo
+> succeeded (`db7c1e53`, 5/5 + signoff, $0.01). Four more live-found bugs
+> fixed — see WORKLOG "Session 3". 356 tests pass.
+
 ## TL;DR
 
 The harness is **verified working end-to-end with real models** — not just unit

@@ -9,8 +9,8 @@ local stack; no slides needed.
 docker compose -f infra/docker-compose.yml up -d
 uv sync
 uv run agent0 demo --setup-only     # schema + ingest northwind + harness-notes
-uv run agent0 serve --port 8100     # API
-cd dashboard && pnpm dev            # UI on :3000
+uv run agent0 serve                 # API on :8000
+cd dashboard && pnpm dev -p 3100    # UI (avoids :3000 if it's taken)
 ```
 
 ## 1. The hook — "it doesn't trust itself"
@@ -37,12 +37,20 @@ Hit run, then open the run page: the SSE timeline streams plan steps, tool
 calls (`knowledge_search`, `read_file`, `write_file`), token/cost meter, and
 check verdicts as they land.
 
-## 3. The failure that proves the point
+## 3. The flagship that shipped — Northwind ads
 
-Show a failed Northwind attempt (or trigger one): the executor once wrote an
-empty `hero.png` when the image API was quota-limited. The artifact check
-rejected it — **"not a readable image"** — and the run failed honestly
-instead of claiming success. Verification is not a vibe; it's checks.
+Open the succeeded **"Northwind oral program Instagram ads"** run: 3 compliant
+ad variants in `ads.md` plus a generated `hero.png`, verified by artifact
+checks (banned claims, disclaimer, file structure, real image), a grounded
+facts check against the northwind docs, an LLM brand-voice judge (5/5), and
+human signoff — 7/7, $0.05, hash chain intact. (The agent wrote
+`generate_hero.py` to produce the image after `generate_image` asked for
+approval — the approval gate working as designed.)
+
+Then show a failed attempt for contrast: an earlier run wrote an empty
+`hero.png` when image quota ran out; the artifact check rejected it —
+**"not a readable image"** — and the run failed honestly instead of claiming
+success. Verification is not a vibe; it's checks.
 
 ## 3b. Bonus beat — the agent queries a real database
 
@@ -66,6 +74,9 @@ rejects anything but a single SELECT; the connection is forced read-only.)
 ## Numbers to quote
 
 - Flagship brief run: **$0.0035**, ~4 minutes, 7/7 checks.
-- 337 unit tests, ruff + pyright clean, dashboard typecheck clean.
+- Northwind ads run: **$0.05**, 2 attempts, 7/7 checks incl. generated image.
+- Analytics SQL run: **$0.01**, 5/5 checks, every figure re-verified against
+  live query results.
+- 356 unit tests, ruff + pyright clean, dashboard typecheck clean.
 - Planner/executor/judge on separate model providers; the judge can never be
   the same model that wrote the work.
