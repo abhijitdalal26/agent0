@@ -105,6 +105,9 @@ class _Verdicts:
     def __init__(self) -> None:
         self.rows: dict[str, list[FakeVerdict]] = {}
 
+    async def replace(self, run_id: str, verdicts) -> None:
+        self.rows[run_id] = list(verdicts)
+
     async def list(self, run_id: str) -> list[FakeVerdict]:
         return self.rows.get(run_id, [])
 

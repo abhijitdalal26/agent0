@@ -393,8 +393,7 @@ class Engine:
         finally:
             await sandbox.destroy()
         if self.rt.repos:
-            for verdict in report.verdicts:
-                await self.rt.repos.verdicts.add(run_id, verdict)
+            await self.rt.repos.verdicts.replace(run_id, report.verdicts)
         return Report(
             passed=report.passed,
             verdicts=report.verdicts,

@@ -303,6 +303,27 @@ class VerdictRepo(_Repo):
         )
         return verdict_id
 
+    async def replace(self, run_id: str, verdicts: Sequence[Verdict]) -> None:
+        # Verdict ids are random uuids, so "latest per check" can't be recovered by ordering;
+        # the table holds only the most recent report and earlier attempts live in the event stream.
+        async with self.pool.connection() as conn:
+            await conn.execute("DELETE FROM verdicts WHERE run_id = %s", (run_id,))
+            for v in verdicts:
+                await conn.execute(
+                    "INSERT INTO verdicts (id, run_id, check_id, type, status, evidence, score, cost_usd)"
+                    " VALUES (%s,%s,%s,%s,%s,%s,%s,%s)",
+                    (
+                        new_id(),
+                        run_id,
+                        v.check_id,
+                        str(v.type),
+                        str(v.status),
+                        v.evidence,
+                        v.score,
+                        v.cost_usd,
+                    ),
+                )
+
     async def list(self, run_id: str) -> list[Verdict]:
         rows = await self._all(
             "SELECT check_id, type, status, evidence, score, cost_usd FROM verdicts WHERE run_id = %s"
